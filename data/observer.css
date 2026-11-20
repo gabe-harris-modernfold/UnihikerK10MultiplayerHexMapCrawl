@@ -183,11 +183,10 @@ html, body {
 
 /*──────────────────── THE ADMIRED ────────────────────────────────
   The standings. Same ladder as the board of the dead in game-data.js --
-  these ones are just still on it. Spray-painted on a sheet of salvage
-  someone nailed up: rusting plate, rivets weeping, two bullet holes and
-  duct tape where it is splitting (paintAdmired, Grime), ash coming down
-  past a bulb that is not long for this world, and a bottle cap on a wire
-  for a medal. The ladder MOVES -- a climb slides up CLAWING, a drop slides
+  these ones are just still on it. Set like the rest of the stage: stencil
+  header, mono rows, a rule down the left like the place line, hairlines,
+  and the plinth's own black behind it so the map never shows through the
+  numbers. The ladder MOVES -- a climb slides up CLAWING, a drop slides
   down SLIPPING and shakes, points rise off the score, and a new leader
   gets the hazard-tape stamp (observer.js renderAdmired).
 
@@ -197,67 +196,27 @@ html, body {
 #admired {
   position: absolute; bottom: calc(var(--u) * 0.8); left: calc(var(--u) * 4); z-index: 3;
   min-width: calc(var(--u) * 22);
-  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.5) calc(var(--u) * 0.9);
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.2) calc(var(--u) * 0.6) calc(var(--u) * 0.9);
   overflow: hidden;
-  background: #1E0A00;
-  box-shadow: 0 calc(var(--u) * 0.4) calc(var(--u) * 1.6) rgba(0, 0, 0, 0.9), 0 0 0 1px #0C0400;
+  background: rgba(6, 4, 3, 0.9);
+  border-left: calc(var(--u) * 0.32) solid var(--bdr-hi);
 }
 #stage.scene #admired { display: none; }
-#adm-plate { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; display: block; }
-/* Ash, coming down in two drifts at two speeds. */
-#admired::before {
-  content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 2;
-  background-image:
-    radial-gradient(circle, rgba(220, 196, 160, 0.55) 0, rgba(220, 196, 160, 0.55) 1px, transparent 1.6px),
-    radial-gradient(circle, rgba(200, 170, 130, 0.35) 0, rgba(200, 170, 130, 0.35) 1.2px, transparent 2px);
-  background-size: 53px 71px, 89px 113px;
-  animation: admAsh 16s linear infinite;
-}
-@keyframes admAsh {
-  from { background-position: 0 0, 17px 0; }
-  to   { background-position: 53px 213px, -72px 339px; }
-}
-/* The bulb overhead, on its last legs: a pool of light that sags and
-   stutters. */
-#admired::after {
-  content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 1;
-  background: radial-gradient(ellipse at 42% -18%, rgba(255, 196, 110, 0.30) 0%, rgba(255, 170, 80, 0.10) 45%, transparent 72%);
-  animation: admBulb 9.7s steps(1) infinite;
-}
-@keyframes admBulb {
-  0%, 100% { opacity: 1; }
-  37% { opacity: 0.55; } 38% { opacity: 1; } 39.5% { opacity: 0.3; } 40.5% { opacity: 0.9; }
-  71% { opacity: 0.75; } 72% { opacity: 1; }
-  88% { opacity: 0.15; } 88.6% { opacity: 1; }
-}
 
-/* Spray-painted through a stencil: overspray haze round the letters,
-   paint pooled at the bottom of each (the drips are on the plate). */
 #admired h4 {
   position: relative; z-index: 3;
-  display: flex; align-items: flex-start;
   font-family: var(--stencil); font-weight: normal;
   font-size: calc(var(--u) * 1.75); letter-spacing: calc(var(--u) * 0.3);
-  color: #E07C1C; margin-bottom: calc(var(--u) * 0.15);
-  text-shadow: 0 0 calc(var(--u) * 0.35) rgba(224, 124, 28, 0.7), 0 0 calc(var(--u) * 1.2) rgba(224, 124, 28, 0.25), 1px 2px 0 rgba(0, 0, 0, 0.6);
+  color: var(--gold);
 }
-#admired h4 span { padding-top: calc(var(--u) * 0.45); }
-/* The bottle cap on its wire, swinging off the nail. */
-#adm-medal {
-  width: calc(var(--u) * 2.4); height: calc(var(--u) * 3.2);
-  margin: calc(var(--u) * -0.8) calc(var(--u) * 0.7) 0 0; flex: 0 0 auto;
-  -webkit-transform-origin: 50% 0; transform-origin: 50% 0;
-  animation: admSwing 3.8s ease-in-out infinite alternate;
-  filter: drop-shadow(1px 3px 2px rgba(0, 0, 0, 0.8));
-}
-@keyframes admSwing { from { transform: rotate(-7deg); } to { transform: rotate(6deg); } }
-/* The small print on the honour, stencilled small. */
+/* The small print on the honour, as quiet as the world strip. */
 #adm-sub {
   position: relative; z-index: 3;
-  margin: 0 0 calc(var(--u) * 0.5) calc(var(--u) * 3.1);
+  margin-bottom: calc(var(--u) * 0.45);
+  padding-bottom: calc(var(--u) * 0.4);
+  border-bottom: 1px solid var(--bdr-mid);
   font-family: var(--stencil); font-size: calc(var(--u) * 0.9); letter-spacing: calc(var(--u) * 0.16);
-  color: #A87838; opacity: 0.85;
-  text-shadow: 1px 1px 0 #000;
+  color: var(--txt-dim);
 }
 
 #adm-rows { position: relative; z-index: 3; list-style: none; display: flex; flex-direction: column; }
@@ -266,8 +225,7 @@ html, body {
   display: flex; align-items: baseline;
   padding: calc(var(--u) * 0.12) calc(var(--u) * 0.3);
   margin-bottom: calc(var(--u) * 0.12);
-  font-size: calc(var(--u) * 1.7); color: #E0B070;
-  text-shadow: 1px 1px 0 #000, 0 0 calc(var(--u) * 0.3) #000;
+  font-size: calc(var(--u) * 1.7); color: var(--txt);
 }
 #adm-rows li > * { margin-right: calc(var(--u) * 0.6); }
 #adm-rows li > :last-child { margin-right: 0; }
@@ -306,9 +264,8 @@ html, body {
   80% { opacity: 0.2; transform: scale(0.5) rotate(90deg); }
 }
 
-/* Whoever is on camera: a lit bar and a pointer nudging at it. */
-/* A smear of paint under their name, not a highlight. */
-#adm-rows li.on { background: linear-gradient(88deg, rgba(224, 124, 28, 0.34), rgba(224, 124, 28, 0.12) 55%, transparent 85%); }
+/* Whoever is on camera: a faint lit bar and a pointer nudging at it. */
+#adm-rows li.on { background: linear-gradient(90deg, rgba(232, 168, 40, 0.16), transparent 85%); }
 #adm-rows li.on .a-name { color: var(--gold-hi); }
 #adm-rows li.on .a-n    { color: var(--gold); }
 #adm-rows li.on::before {
@@ -408,10 +365,9 @@ html, body {
   position: relative; z-index: 3;
   margin-top: calc(var(--u) * 0.5);
   padding-top: calc(var(--u) * 0.45);
-  border-top: 1px solid var(--bdr-hi);
+  border-top: 1px solid var(--bdr-mid);
   font-size: calc(var(--u) * 1.5);
-  color: #C86A28;
-  text-shadow: 1px 1px 0 #000;
+  color: var(--ash);
 }
 #adm-next .cur {
   display: inline-block; width: 0.6em; height: 1em; margin-left: 0.1em;

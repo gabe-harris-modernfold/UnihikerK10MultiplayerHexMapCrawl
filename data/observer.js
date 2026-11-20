@@ -1416,8 +1416,8 @@
       +       '<div id="w-bar"><i></i></div>'
       +       '<div id="w-cond">—</div>'
       +     '</div>'
-      +     '<aside id="admired"><canvas id="adm-plate"></canvas>'
-      +       '<h4><canvas id="adm-medal"></canvas><span>THE ADMIRED</span></h4><div id="adm-sub"></div>'
+      +     '<aside id="admired">'
+      +       '<h4>THE ADMIRED</h4><div id="adm-sub"></div>'
       +       '<ol id="adm-rows"></ol><div id="adm-next"></div><div id="adm-stamp"></div></aside>'
       +     '<div id="place"><span id="w-place"></span></div>'
       +     '<div id="greed">'
@@ -1439,7 +1439,7 @@
       +   '<div id="takeover"><div class="to-kicker"></div><div class="to-name"></div><div class="to-line"></div></div>'
       + '</div>';
     for (const id of ['strip', 'w-day', 'w-weather', 'w-alive', 'w-threat', 'w-status',
-      'stage', 'disk-bg', 's-disk', 's-air', 's-cams', 'who', 'w-name', 'w-bar', 'w-cond', 'adm-next', 'adm-medal', 'adm-stamp', 'adm-plate', 'adm-sub',
+      'stage', 'disk-bg', 's-disk', 's-air', 's-cams', 'who', 'w-name', 'w-bar', 'w-cond', 'adm-next', 'adm-stamp', 'adm-sub',
       'place', 'w-place', 'greed', 'g-bank', 'g-haul', 'doors', 'admired', 'adm-rows',
       'voice', 'line', 'cast', 'takeover']) {
       EL[id] = D.getElementById(id);
@@ -1776,11 +1776,10 @@
   //
   // Salvage, drawn procedurally in the house palette (FX_PAL's soot, rust
   // and brick rungs): plate steel mottled and rusting, scratched, riveted
-  // with the stains running down from every rivet, shot through, taped up,
-  // spray-painted and left to drip. The rule from the LCD holds -- generated
+  // with the stains running down from every rivet, and taped up. The rule from the LCD holds -- generated
   // by maths, never looking like it: the shapes come off value noise and a
-  // hash, so nothing is a clean circle or a straight line. THE ADMIRED is
-  // painted on one plate; the panels are framed in it.
+  // hash, so nothing is a clean circle or a straight line. The panels are
+  // framed in it.
   // ══════════════════════════════════════════════════════════════
   const Grime = (() => {
     // lowbias32 and value noise, as observer-fx.js and the board have them
@@ -1882,44 +1881,6 @@
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     }
 
-    // A bullet hole: torn steel curling outward round a black hole, the paint
-    // flaked off in a ring, a couple of cracks running away from it.
-    function hole(ctx, x, y, r, rnd) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(168,74,20,0.35)';
-      ctx.beginPath();
-      for (let i = 0; i <= 14; i++) {
-        const a = i / 14 * Math.PI * 2, rr = r * (2.1 + rnd() * 0.9);
-        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
-        if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-      }
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,190,110,0.55)'; ctx.lineWidth = Math.max(1, r * 0.22);
-      for (let i = 0; i < 7; i++) {
-        const a = rnd() * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8);
-        ctx.lineTo(x + Math.cos(a + 0.2) * r * (1.4 + rnd() * 0.5), y + Math.sin(a + 0.2) * r * (1.4 + rnd() * 0.5));
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#000';
-      ctx.beginPath();
-      for (let i = 0; i <= 10; i++) {
-        const a = i / 10 * Math.PI * 2, rr = r * (0.8 + rnd() * 0.35);
-        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
-        if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-      }
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1;
-      for (let i = 0; i < 2; i++) {
-        let a = rnd() * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
-        ctx.beginPath(); ctx.moveTo(px, py);
-        for (let s = 0; s < 5; s++) { a += (rnd() - 0.5) * 0.9; px += Math.cos(a) * r * 0.9; py += Math.sin(a) * r * 0.9; ctx.lineTo(px, py); }
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
     // Duct tape: a torn strip, the weave showing, dirt in the glue.
     function tape(ctx, x, y, len, wid, ang, rnd) {
       ctx.save();
@@ -1946,20 +1907,6 @@
       const sheen = ctx.createLinearGradient(0, -wid / 2, 0, wid / 2);
       sheen.addColorStop(0, 'rgba(255,235,200,0.25)'); sheen.addColorStop(0.4, 'rgba(255,235,200,0)');
       ctx.fillStyle = sheen; ctx.fillRect(-len, -wid, len * 2, wid * 2);
-      ctx.restore();
-    }
-
-    // Spray paint left to run: drips hanging off the underside of a line of
-    // lettering, each a thin run ending in a bead.
-    function drips(ctx, x0, x1, y, rnd, n, maxLen, col) {
-      ctx.save();
-      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineCap = 'round';
-      for (let i = 0; i < n; i++) {
-        const x = x0 + rnd() * (x1 - x0), len = maxLen * (0.15 + rnd() * rnd()), w = 1 + rnd() * 2.2;
-        ctx.lineWidth = w;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rnd() - 0.5) * 1.5, y + len); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(x, y + len, w * 0.9, w * 1.25, 0, 0, Math.PI * 2); ctx.fill();
-      }
       ctx.restore();
     }
 
@@ -2014,7 +1961,7 @@
       return tileCv;
     }
 
-    return { steel, scratches, rivet, hole, tape, drips, cracks, tile, rng, hash };
+    return { steel, scratches, rivet, tape, cracks, tile, rng, hash };
   })();
 
   // ── Where everything goes ─────────────────────────────────────
@@ -2574,8 +2521,6 @@
       .sort((a, b) => b.last.score - a.last.score)
       .slice(0, ADM_MAX)
       .map((e) => ({ e, trend: trendOf(e, now) }));
-    drawMedal();
-    paintAdmired();
     EL['adm-sub'].textContent = ADM_SUBS[(snap.day | 0) % ADM_SUBS.length];
     const sig = rows.map((r) => r.e.key + ':' + r.e.last.score + ':' + r.trend
       + (r.e.key === Director.subject ? '*' : '')).join('|') + '|' + (Director.subject || '');
@@ -2689,104 +2634,6 @@
       if (n < text.length) nextTimer = setTimeout(tick, 45);
     };
     tick();
-  }
-
-  // The plate THE ADMIRED is painted on: rusting steel, scratched, riveted,
-  // shot twice, taped where it is coming apart, and the spray-painted title
-  // left to run. Repainted only when the box changes size.
-  let platePx = '';
-  function paintAdmired() {
-    const cv = EL['adm-plate'], box = EL.admired;
-    if (!cv || !box || !box.offsetWidth) return;
-    const W = box.offsetWidth, H = box.offsetHeight;
-    const title = box.querySelector('h4 span');
-    // Rects come back scaled when fitAdmired() has shrunk the box; the
-    // plate is painted in its own unscaled px.
-    const br = box.getBoundingClientRect(), sx = br.width / W || 1;
-    const t0 = title ? title.getBoundingClientRect() : null;
-    const tr = t0 && { left: (t0.left - br.left) / sx, right: (t0.right - br.left) / sx,
-                       bottom: (t0.bottom - br.top) / sx, height: t0.height / sx, width: t0.width / sx };
-    const key = W + 'x' + H + ':' + (tr ? Math.round(tr.left) + ',' + Math.round(tr.width) : '');
-    if (key === platePx) return;
-    platePx = key;
-    const dpr = Math.min(root.devicePixelRatio || 1, 2);
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const ctx = cv.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const rnd = Grime.rng(0xAD1);
-    Grime.steel(ctx, W, H, 4242, { soot: true, rust: 0.42, dark: 0.72 });
-    Grime.scratches(ctx, W, H, rnd, Math.round(W * H / 2600));
-    if (tr && tr.width) {
-      Grime.drips(ctx, tr.left, tr.right, tr.bottom - tr.height * 0.2,
-        rnd, 11, tr.height * 1.4, 'rgba(224,124,28,0.75)');
-    }
-    Grime.hole(ctx, W * 0.87, H * 0.7, Math.max(3, W * 0.011), rnd);
-    Grime.hole(ctx, W * 0.93, H * 0.79, Math.max(2, W * 0.007), rnd);
-    const ri = Math.max(8, W * 0.022), rr = Math.max(3, W * 0.009);
-    for (const [x, y] of [[ri, ri], [W - ri, ri], [ri, H - ri], [W - ri, H - ri], [W / 2, ri], [W / 2, H - ri]]) {
-      Grime.rivet(ctx, x, y, rr, rnd, y < H / 2);
-    }
-    Grime.tape(ctx, W * 0.93, H * 0.07, W * 0.22, Math.max(12, H * 0.065), 0.62, rnd);
-    Grime.tape(ctx, W * 0.06, H * 0.93, W * 0.17, Math.max(12, H * 0.06), 0.55, rnd);
-  }
-
-  // The medal by the title: a bottle cap, the currency of better days, hung
-  // off a bent nail on a twist of wire and stamped 1ST by somebody with a
-  // hammer. CSS swings it.
-  let medalPx = 0;
-  function drawMedal() {
-    const cv = EL['adm-medal'];
-    if (!cv) return;
-    const r = cv.getBoundingClientRect();
-    const dpr = Math.min(root.devicePixelRatio || 1, 2);
-    const pw = Math.round(r.width * dpr), ph = Math.round(r.height * dpr);
-    if (!pw || !ph || pw === medalPx) return;
-    medalPx = pw;
-    cv.width = pw; cv.height = ph;
-    const ctx = cv.getContext('2d');
-    const rnd = Grime.rng(1977);
-    const cx = pw / 2, R = pw * 0.42, cy = ph - R - pw * 0.05;
-    // the wire, twisted down from the nail to a hole punched in the cap
-    ctx.strokeStyle = '#8A7A5C'; ctx.lineWidth = Math.max(1, pw * 0.035); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(cx, pw * 0.06);
-    const top = cy - R * 0.78, steps = 6;
-    for (let i = 1; i <= steps; i++) ctx.lineTo(cx + (i % 2 ? 1 : -1) * pw * 0.05, pw * 0.06 + (top - pw * 0.06) * i / steps);
-    ctx.stroke();
-    ctx.fillStyle = '#5A4A36'; ctx.fillRect(cx - pw * 0.09, 0, pw * 0.18, pw * 0.07);   // the nail head
-    // the crimp: 21 teeth, no two pressed the same
-    ctx.beginPath();
-    for (let i = 0; i <= 42; i++) {
-      const a = i / 42 * Math.PI * 2, rr = i % 2 ? R : R * (0.85 + rnd() * 0.05);
-      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
-      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-    }
-    ctx.closePath();
-    let g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R);
-    g.addColorStop(0, '#E8A030'); g.addColorStop(0.55, '#8C3A12'); g.addColorStop(1, '#2E1206');
-    ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = '#0C0400'; ctx.lineWidth = Math.max(1, pw * 0.02); ctx.stroke();
-    // the face, dented
-    g = ctx.createRadialGradient(cx + R * 0.2, cy + R * 0.25, R * 0.05, cx, cy, R * 0.72);
-    g.addColorStop(0, '#6E2C0E'); g.addColorStop(1, '#B05A18');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(cx, cy, R * 0.72, 0, Math.PI * 2); ctx.fill();
-    // rust eating in from the rim
-    for (let i = 0; i < 9; i++) {
-      const a = rnd() * Math.PI * 2, d = R * (0.45 + rnd() * 0.35);
-      ctx.fillStyle = 'rgba(60,20,6,' + (0.35 + rnd() * 0.4).toFixed(2) + ')';
-      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * (0.05 + rnd() * 0.09), 0, Math.PI * 2); ctx.fill();
-    }
-    // the stamp, hammered in crooked
-    ctx.save();
-    ctx.translate(cx, cy + R * 0.04); ctx.rotate(-0.12);
-    ctx.font = Math.round(R * 0.62) + 'px ' + STENCIL;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255,214,140,0.35)'; ctx.fillText('1ST', 1, 1);
-    ctx.fillStyle = '#1E0A00'; ctx.fillText('1ST', 0, 0);
-    ctx.restore();
-    // the hole the wire goes through
-    ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.arc(cx, top + R * 0.05, Math.max(1, pw * 0.035), 0, Math.PI * 2); ctx.fill();
   }
 
   // ── The cast ──────────────────────────────────────────────────
