@@ -6,7 +6,7 @@ stage opens under it -- real rolls, so a hazard that ends the scene means
 stepping off the hex and back on, as a player would.  It checks:
 
   * /state carries "nc" and the board speaks protocol 17 or later;
-  * within NC_HUM_RANGE the camp hums (ev nc "hum"), unicast, once;
+  * within NC_HUM_RANGE the camp hums (ev nc "hum"), unicast, once a day;
   * arriving opens stage st + 1 (enc_path "nc", biome meridian/null_camp),
     and GET /enc serves that file;
   * a scene read to its last node raises st (ev nc "stage") by exactly one;
@@ -187,8 +187,20 @@ async def step_toward(b, tq, tr, avoid=None):
         if avoid and (nq, nr) == avoid:
             continue
         r = await b.send({"t": "m", "d": d})
-        if r is None or r.get("t") == "ack":
-            await b.pump(0.3)
+        # "cooldown" is the board pacing steps, not a wall: the same step again.
+        for _ in range(8):
+            if r is None or r.get("why") != "cooldown":
+                break
+            await b.pump(0.5)
+            r = await b.send({"t": "m", "d": d})
+        if r is not None and r.get("t") == "ack":
+            # The ack is the board's word that the step happened. /state can
+            # lag it by a tick, and reading "not moved" there sent a second,
+            # worse step in the same call.
+            await b.pump(0.4)
+            return "moved"
+        if r is None:
+            await b.pump(0.5)
             now = b.me()
             if (now["q"], now["r"]) != (me["q"], me["r"]) or now.get("encActive"):
                 return "moved"
@@ -250,6 +262,7 @@ async def main(argv=None):
         sys.exit(90)
 
     stage0 = nc["st"]
+    day0 = st["day"]
     opened, read, scenes_other = [], [], 0
     t0 = time.monotonic()
     stuck = 0
@@ -305,7 +318,8 @@ async def main(argv=None):
             if stuck > 12:
                 log("       cannot get closer (terrain)")
                 break
-            await step_toward(b, (me["q"] + 3) % MAP_COLS, (me["r"] + 5) % MAP_ROWS)
+            # Blocked on every side that helps: one step sideways, then try again.
+            await step_toward(b, (me["q"] + (3 if stuck % 2 else -3)) % MAP_COLS, (me["r"] + 5) % MAP_ROWS)
         else:
             stuck = 0
 
@@ -314,8 +328,10 @@ async def main(argv=None):
     hums = b.seen(lambda m: m.get("k") == "nc" and m.get("w") == "hum")
     stages = b.seen(lambda m: m.get("k") == "nc" and m.get("w") == "stage")
     if d0 > NC_HUM_RANGE:
-        check("the camp hummed on the way in, once", len(hums) == 1 and hums[0].get("pid") == b.pid,
-              f"{len(hums)} hums")
+        days = b.state()["day"] - day0 + 1
+        check("the camp hummed on the way in, to us, at most once a day",
+              1 <= len(hums) <= days and all(h.get("pid") == b.pid for h in hums),
+              f"{len(hums)} hums in {days} days")
     check("arriving opened a stage", bool(opened), "never reached the camp")
     check("every stage opened was the one the camp was waiting on (st + 1)",
           all(n == st_ + 1 for n, st_, _b in opened), str(opened))
