@@ -399,6 +399,7 @@ static void sendSync(uint32_t wsId, int pid) {
   pos += appendVacJson(buf + pos, sizeof(buf) - pos);    // VACANCY (vacancy.hpp), its own comma
   pos += appendGhostJson(buf + pos, sizeof(buf) - pos);  // wasteland ghosts (ghosts.hpp), its own comma
   pos += appendLabJson(buf + pos, sizeof(buf) - pos);    // RUNAWAY SCIENCE (lab.hpp), its own comma
+  pos += appendNcJson(buf + pos, sizeof(buf) - pos);     // THE NULL CAMP (nullcamp.hpp), its own comma
   pos += appendDshJson(buf + pos, sizeof(buf) - pos, true);   // the Dshingus (dshingus.hpp): counts and spots, its own comma
   pos += appendBonneyJson(buf + pos, sizeof(buf) - pos);  // ONE-HAND BONNEY (bonney.hpp), its own comma
   pos += snprintf(buf + pos, sizeof(buf) - pos, ",\"fire\":[");
@@ -541,6 +542,7 @@ static void broadcastState() {
   pos += appendVacJson(buf + pos, sizeof(buf) - pos);    // VACANCY (vacancy.hpp), its own comma
   pos += appendGhostJson(buf + pos, sizeof(buf) - pos);  // wasteland ghosts (ghosts.hpp), its own comma
   pos += appendLabJson(buf + pos, sizeof(buf) - pos);    // RUNAWAY SCIENCE (lab.hpp), its own comma
+  pos += appendNcJson(buf + pos, sizeof(buf) - pos);     // THE NULL CAMP (nullcamp.hpp), its own comma
   pos += appendDshJson(buf + pos, sizeof(buf) - pos, false);  // the Dshingus counts; spots come in sync and ev dsh
   pos += appendBonneyJson(buf + pos, sizeof(buf) - pos);  // ONE-HAND BONNEY (bonney.hpp), its own comma
   pos += snprintf(buf + pos, sizeof(buf) - pos, ",\"fire\":[");

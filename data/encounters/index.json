@@ -63,5 +63,9 @@
   "bonney": {
     "count": 2,
     "path": "bonney"
+  },
+  "null_camp": {
+    "count": 3,
+    "path": "meridian/null_camp"
   }
 }

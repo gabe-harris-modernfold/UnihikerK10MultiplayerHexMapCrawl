@@ -1263,7 +1263,8 @@ function isPOIRenderable(mapQ, mapR, meAct) {
   if (!cell?.poi && !(typeof kaneQuestAt === 'function' && kaneQuestAt(mapQ, mapR)) &&
       !(typeof vacQuestAt === 'function' && vacQuestAt(mapQ, mapR)) &&
       !(typeof labQuestAt === 'function' && labQuestAt(mapQ, mapR)) &&
-      !(typeof bonneyQuestAt === 'function' && bonneyQuestAt(mapQ, mapR))) return false;
+      !(typeof bonneyQuestAt === 'function' && bonneyQuestAt(mapQ, mapR)) &&
+      !(typeof ncQuestAt === 'function' && ncQuestAt(mapQ, mapR))) return false;   // the Null Camp's next stage (nullcamp.js)
   const dist = boardDist(meAct.q, meAct.r, mapQ, mapR);
   const effectiveVR = getEffectiveVR();
   return dist <= effectiveVR || surveyedCells.has(`${mapQ}_${mapR}`); // NOSONAR S4158

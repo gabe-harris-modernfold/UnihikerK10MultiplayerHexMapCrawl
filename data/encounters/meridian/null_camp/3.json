@@ -107,7 +107,7 @@
         {
           "label": "Hum the note yourself. You have heard it enough times now.",
           "cost": {},
-          "base_risk": 85,
+          "base_risk": 70,
           "skill": 4,
           "success_node": "sounded",
           "hazard_id": "node_answers"

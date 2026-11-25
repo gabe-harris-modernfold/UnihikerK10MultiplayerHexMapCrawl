@@ -359,7 +359,8 @@ function altPick(q, r, n) {
 // keeps its own copy for the TV).
 function questTileKey(q, r) {
   return (typeof vacTileKey === 'function' && vacTileKey(q, r)) ||
-         (typeof kaneTileKey === 'function' && kaneTileKey(q, r)) || null;
+         (typeof kaneTileKey === 'function' && kaneTileKey(q, r)) ||
+         (typeof ncTileKey === 'function' && ncTileKey(q, r)) || null;
 }
 
 // Is that landmark tile on screen now? Its quest's code-drawn stand-in

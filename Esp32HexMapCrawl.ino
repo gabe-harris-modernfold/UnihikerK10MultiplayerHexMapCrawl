@@ -783,7 +783,11 @@ enum EvtType : uint8_t {
   // A Bright Bad Idea went up (handleMsg_use_item): pid = who, q/r = the
   // surface hex, amt = depth (1 = it burns in the hand, below). Broadcast, so
   // every phone sees the flare, or its red glow toward it (data/flare-field.js).
-  EVT_FLARE         = 44
+  EVT_FLARE         = 44,
+  // ── THE NULL CAMP (nullcamp.hpp) ──
+  // amt = what (NC_EV_*), q/r = the camp, pid = who. NC_EV_STAGE: res = stages
+  // now read (broadcast). NC_EV_HUM: res = hexes to the camp (unicast).
+  EVT_NC            = 45
 };
 static constexpr uint8_t TRAP_OUT_KNOWN  = 0;   // escaped: still armed, now on this survivor's map
 static constexpr uint8_t TRAP_OUT_SPRUNG = 1;   // a check failed: it went off, and it is gone
@@ -869,7 +873,12 @@ static inline const char* dcName(uint8_t c) { return c < DC_COUNT ? DC_NAME[c] :
 //      (tokens on the tray), "pi" ([item, qty] pairs), "pr" (recipe bits) and
 //      "as" (allies behind the next roll). The client asks this way when the
 //      board says it is in a scene and none is on screen (encPathJson).
-static constexpr int PROTO_VERSION = 16;
+//  17: THE NULL CAMP (nullcamp.hpp, docs/null-meridian-group.md): sync, the
+//      tick broadcast and /state carry world "nc" (q, r, st = stages read);
+//      ev nc (w stage/hum); enc_start and enc_path carry "nc" (the stage).
+//      An enc_path "biome" may hold a '/' ("meridian/null_camp"), and GET
+//      /enc takes one.
+static constexpr int PROTO_VERSION = 17;
 
 // ── The Understory (ecology.hpp) ──────────────────────────────────────────
 // Hooks the earlier includes call into. ecology.hpp itself comes after
@@ -962,6 +971,7 @@ struct GameEvent {
   uint8_t  encBonney;     // enc_start: a ONE-HAND BONNEY section (bonney.hpp), wire "bonney"
   uint8_t  encBonApple;   // ...section 2: what is in Turnbull's mouth (0 = a real apple), wire "apple"
   uint8_t  encBonOwn;     // ...and whether it was the reader's own, wire "own"
+  uint8_t  encNc;         // enc_start: a Null Camp stage (nullcamp.hpp), wire "nc"
   // Which board q/r refer to: 0 = G.map, 1 = G.tunnel. Every event that names
   // a hex needs this now that there are two boards -- without it the client
   // would patch a surface cell with a tunnel coordinate. Serialised as "dp"
@@ -1010,6 +1020,7 @@ struct ActiveEncounter {
   uint8_t  bonStole;        // ...what Pinch took this scene (255 = only lint, 0 = not yet)
   uint8_t  bonApple;        // ...section 2: what is in Turnbull's mouth (0 = a real apple)
   uint8_t  bonFrom;         // ...and the seat it was stolen from (255 = none)
+  uint8_t  nc;              // 1-3 = a Null Camp stage (nullcamp.hpp), opened by arrival; likewise
   uint8_t  assistMask;      // bit per seat: allies who steadied the NEXT roll (enc_assist).
                             // Spent by that roll, so every node is helped afresh
 };
@@ -1109,10 +1120,18 @@ static void bonneyInit();
 static void bonneyDawn();
 static bool bonneyOnArrival(int pid);
 static bool bonneyTakeSaveWanted();
+// THE NULL CAMP (nullcamp.hpp, included after bonney.hpp). ncInit: from
+// wInit(). ncDawn: the dawn block. ncOnArrival: the surface step, after
+// VACANCY's. ncTakeSaveWanted: read-and-clear, a stage was read. Caller holds
+// G.mutex for all of them.
+static void ncInit();
+static void ncDawn();
+static bool ncOnArrival(int pid);
+static bool ncTakeSaveWanted();
 
 struct EncPoolInfo {
   uint8_t count;
-  char    path[12];  // e.g. "urban", "marsh"
+  char    path[24];  // e.g. "urban", "marsh", "meridian/null_camp"
 };
 // Indexed by terrain type, plus one pool past the terrains for the booby
 // traps (ENC_POOL_TRAP), which fire by hex state rather than by terrain.
@@ -1127,7 +1146,9 @@ static constexpr uint8_t ENC_POOL_VAC   = NUM_TERRAIN + 2;
 static constexpr uint8_t ENC_POOL_LAB   = NUM_TERRAIN + 3;
 // ONE-HAND BONNEY's two sections (bonney.hpp): index.json "bonney", file = section.
 static constexpr uint8_t ENC_POOL_BONNEY = NUM_TERRAIN + 4;
-static constexpr uint8_t ENC_POOL_COUNT = NUM_TERRAIN + 5;
+// THE NULL CAMP's three stages (nullcamp.hpp): index.json "null_camp", file = stage.
+static constexpr uint8_t ENC_POOL_NC    = NUM_TERRAIN + 5;
+static constexpr uint8_t ENC_POOL_COUNT = NUM_TERRAIN + 6;
 static EncPoolInfo encPools[ENC_POOL_COUNT];
 // Trap tiers: contiguous file-id ranges inside the traps pool, from
 // index.json "traps"."tiers" (counts per tier, cheap first). Tier t is ids
@@ -1256,6 +1277,10 @@ static constexpr uint32_t DSH_SAVE_MAGIC = 0x47485344ul;      // "DSHG"
 // again -- a save without it loads with a freshly placed Bonney.
 static const char         SAVE_BONNEY_F[] = "/save/bonney.bin";
 static constexpr uint32_t BONNEY_SAVE_MAGIC = 0x594E4E42ul;   // "BNNY"
+// THE NULL CAMP (nullcamp.hpp): where it is and how many stages are read.
+// Same reason again -- a save without it gets a camp placed on its map.
+static const char         SAVE_NC_F[] = "/save/nullcamp.bin";
+static constexpr uint32_t NC_SAVE_MAGIC = 0x504D434Eul;       // "NCMP"
 // Daily-cost gear paid for today (inventory_items.hpp, s_paidItem). Same
 // reason again -- a save without it loads with whatever is equipped counted
 // as paid, as every boot did before the file existed.
@@ -1618,6 +1643,7 @@ static void makeEtag(char* out, size_t outLen, const uint8_t* buf, size_t len) {
 #include "lab.hpp"                 // RUNAWAY SCIENCE: Doctor Gaunt's clinic, three buildings and the Graft
 #include "dshingus.hpp"            // Dshingus: the band's parting gift -- spots where you sleep, passed on by sharing a hex
 #include "bonney.hpp"              // ONE-HAND BONNEY: her fire, Turnbull on the spit, and the hand that robs you
+#include "nullcamp.hpp"            // THE NULL CAMP: one Meridian site, three stages, opened by arrival
 
 // Network layer
 #include "network-persistence.hpp"

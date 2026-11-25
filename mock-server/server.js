@@ -1780,14 +1780,15 @@ function openEncounter(ws, id, p, q, r, biome, encId, consumePoi, opts) {
   const vacPart = (opts && opts.vac) | 0;   // a VACANCY part, opened on arrival (vacOpen)
   const labPart = (opts && opts.lab) | 0;   // a RUNAWAY SCIENCE part, opened on arrival (labOpen)
   const bonSec  = (opts && opts.bonney) | 0;   // a ONE-HAND BONNEY section, opened at her fire (bonOpen)
+  const ncPart  = (opts && opts.nc) | 0;       // a Null Camp stage, opened on arrival (ncOpen)
   const json = loadEncounterJson(biome, encId);
   if (!json) { if (!trap) send(ws, { t: 'err', msg: 'The way in is blocked' }); return false; }
   if (consumePoi) consumedPoi.add(`${q}_${r}`);
-  if (!trap && !kaneCh && !vacPart && !labPart && !bonSec && threatClock < 20) threatClock++;
+  if (!trap && !kaneCh && !vacPart && !labPart && !bonSec && !ncPart && threatClock < 20) threatClock++;
   const startKey = json.nodes?.[json.start_node] ? json.start_node : Object.keys(json.nodes ?? {})[0];
   const start = json.nodes?.[startKey];
   encounters[id] = { q, r, dp, biome, encId, json, nodeKey: startKey, trap, ws, kane: kaneCh, vac: vacPart, lab: labPart,
-                     bonney: bonSec, bonStole: 0, bonApple: (opts && opts.apple) | 0, bonFrom: opts?.from ?? 255,
+                     nc: ncPart, bonney: bonSec, bonStole: 0, bonApple: (opts && opts.apple) | 0, bonFrom: opts?.from ?? 255,
                      canBank: !!start?.can_bank, escape: !!start?.escape,
                      pendingLoot: [0, 0, 0, 0, 0], pendingItems: [], pendingRecipes: 0,
                      fullClear: !(Array.isArray(start?.choices) && start.choices.length),
@@ -1802,6 +1803,8 @@ function openEncounter(ws, id, p, q, r, biome, encId, consumePoi, opts) {
     broadcast({ t: 'ev', k: 'enc_start', pid: id, q, r, vac: vacPart });
   } else if (labPart) {
     broadcast({ t: 'ev', k: 'enc_start', pid: id, q, r, dp: 1, lab: labPart });
+  } else if (ncPart) {
+    broadcast({ t: 'ev', k: 'enc_start', pid: id, q, r, nc: ncPart });
   } else if (bonSec) {
     const e = encounters[id], own = e.bonApple && e.bonFrom === id ? 1 : 0;
     broadcast({ t: 'ev', k: 'enc_start', pid: id, q, r, bonney: bonSec, apple: e.bonApple, own });
@@ -1827,6 +1830,7 @@ function encPathMsg(id, resume) {
   else if (e.vac)    m.vac = e.vac;
   else if (e.lab)    m.lab = e.lab;
   else if (e.bonney) { m.bonney = e.bonney; m.apple = e.bonApple; m.own = e.bonApple && e.bonFrom === id ? 1 : 0; }
+  else if (e.nc)     m.nc = e.nc;
   if (resume) {
     let as = 0;
     for (let a = 0; a < 6; a++) if ((e.assist | 0) & (1 << a)) as++;
@@ -1957,6 +1961,7 @@ function dawnUpkeepAll() {
   // VACANCY: another house checks in. The mock only runs days with somebody
   // connected, so every dawn here is a watched one (vacDawn(connCount > 0)).
   vacDawn();
+  ncDawn();   // the Null Camp may hum again (nullcamp.hpp)
   // RUNAWAY SCIENCE: Gaunt may call again, and a lost part grows back (labDawn()).
   labDawn();
   // ONE-HAND BONNEY: run off yesterday, her fire is lit near another town (bonneyDawn()).
@@ -2521,7 +2526,7 @@ function encEnd(id, reason) {
     // A tunnel control panel is a fixture: it stays until its section is lit,
     // however the scene ended (endEncounter()).
     if (reason !== 'regen' && tunnelPanelDark(e.q, e.r) && !tunnel[e.r][e.q].poi) tunnel[e.r][e.q].poi = e.encId;
-  } else if (!e.kane && !e.vac && !e.lab && !e.bonney && (reason === 'dawn' || reason === 'disconnect')) consumedPoi.delete(`${e.q}_${e.r}`);
+  } else if (!e.kane && !e.vac && !e.lab && !e.bonney && !e.nc && (reason === 'dawn' || reason === 'disconnect')) consumedPoi.delete(`${e.q}_${e.r}`);
   delete encounters[id];
   const p = players[id];
   if (p) p.enc = false;
@@ -2634,6 +2639,8 @@ function encChoice(ws, id, m) {
     // Likewise the town's and Check-Out's last node (vacPartRead); the desk
     // and the corridor count on the bank (vacOnBank).
     if (e.vac && ch.nextTerminal && !ch.nextEscape) vacPartRead(id, e, ch.nextKey);
+    // And a Null Camp stage: read to its last node, it counts (ncPartRead).
+    if (e.nc && ch.nextTerminal && !ch.nextEscape) ncPartRead(id, e);
     // And the Graft's (labPartRead); the three buildings count on the bank (labOnBank).
     if (e.lab && ch.nextTerminal && !ch.nextEscape) labPartRead(id, e, ch.nextKey);
     // And each of Bonney's two sections: its "bonney_ending" (bonneySectionRead).
@@ -2778,7 +2785,7 @@ function encAbort(id, ws, m) {
   // dropped socket. (A trap still takes the escape roll, below.)
   if (m?.lf && !e.trap) {
     encEnd(id, 'abort');
-    if (!e.kane && !e.vac && !e.lab && !e.bonney && !e.dp) consumedPoi.delete(`${e.q}_${e.r}`);
+    if (!e.kane && !e.vac && !e.lab && !e.bonney && !e.nc && !e.dp) consumedPoi.delete(`${e.q}_${e.r}`);
     broadcast(stateMsg());
     return;
   }
@@ -2794,7 +2801,7 @@ function encAbort(id, ws, m) {
     broadcast(stateMsg());
     return;
   }
-  if (!e.kane && !e.vac && !e.lab && !e.bonney && threatClock < 20) threatClock++;   // nobody chose to walk into Kane's story, under the sign, into Gaunt's clinic, or into Bonney's firelight
+  if (!e.kane && !e.vac && !e.lab && !e.bonney && !e.nc && threatClock < 20) threatClock++;   // nobody chose to walk into Kane's story, under the sign, into Gaunt's clinic, or into Bonney's firelight
   encEnd(id, 'abort');
   broadcast(stateMsg());
 }
@@ -2803,7 +2810,8 @@ function encAbort(id, ws, m) {
 function handleEnc(req, res) {
   const u = new URL(req.url, 'http://x');
   const biome = u.searchParams.get('biome') || '', id = u.searchParams.get('id') || '';
-  if (!/^[A-Za-z0-9_]+$/.test(biome) || !/^\d+$/.test(id)) {
+  // A single '/' between folders ("meridian/null_camp"), as on the board; never a dot.
+  if (!/^[A-Za-z0-9_]+(\/[A-Za-z0-9_]+)*$/.test(biome) || !/^\d+$/.test(id)) {
     res.writeHead(400, { 'Content-Type': 'text/plain' }); res.end('Invalid biome or id'); return;
   }
   const filePath = path.join(DATA_DIR, 'encounters', biome, `${id}.json`);
@@ -2997,6 +3005,7 @@ function handleState(req, res) {
     kane: kaneWire(),
     vac: vacWire(),     // VACANCY, likewise
     lab: labWire(),     // RUNAWAY SCIENCE, likewise
+    nc: ncWire(),       // THE NULL CAMP, likewise
     bon: bonWire(),     // ONE-HAND BONNEY, likewise
     ghosts: ghostWire(),   // wasteland ghosts, likewise
     dsh: dshWire(true),    // the Dshingus: counts and spots, as sync carries them
@@ -4344,6 +4353,67 @@ function vacWire() {
 }
 vacInit();
 
+// ── THE NULL CAMP (nullcamp.hpp, docs/null-meridian-group.md) ────────────────
+// Ported rule for rule:
+//   * one camp on a random Open Scrub hex with no POI and no armed trap,
+//     re-rolled by ncInit();
+//   * stepping onto it opens the stage it is waiting on (stages read + 1),
+//     one reader at a time, no POI taken, no threat-clock tick;
+//   * a stage counts when its scene reaches its last node, and pays
+//     NC_STAGE_SCORE (plus NC_DONE_SCORE for the third);
+//   * within NC_HUM_RANGE of an unfinished camp: one hum a day, unicast.
+// No persistence. dbg_nc stages it.
+const NC_STAGES = 3, NC_HUM_RANGE = 6, NC_STAGE_SCORE = 20, NC_DONE_SCORE = 40;
+const NC_POOL = ENC_INDEX.null_camp || null;
+const nc = { q: -1, r: -1, stage: 0, hummed: {} };
+const ncLive = () => nc.q >= 0 && nc.stage < NC_STAGES;
+function ncPlace() {
+  let n = 0;
+  nc.q = nc.r = -1;
+  for (let r = 0; r < MAP_ROWS; r++)
+    for (let q = 0; q < MAP_COLS; q++) {
+      if (terrainAt(q, r) !== 0 || hasPoi(q, r)) continue;
+      const tr = traps.get(trapKey(0, q, r));   // trapOnArrival would open first
+      if (tr && tr.armed) continue;
+      if (Math.floor(Math.random() * (++n)) === 0) { nc.q = q; nc.r = r; }
+    }
+  console.log(n ? `[nc] the Null Camp at (${nc.q},${nc.r}), one of ${n} scrub hexes` : '[nc] no free Open Scrub hex -- no Null Camp');
+}
+function ncInit() {
+  Object.assign(nc, { stage: 0, hummed: {} });
+  ncPlace();
+}
+function ncDawn() { nc.hummed = {}; }
+function ncBusy() { return Object.values(encounters).some((e) => e.nc); }
+function ncOpen(ws, id, p, part) {
+  if (!NC_POOL || ncBusy()) return false;
+  return openEncounter(ws, id, p, p.q, p.r, NC_POOL.path, part, false, { nc: part });
+}
+// The surface step, after VACANCY's (ncOnArrival()).
+function ncOnArrival(ws, id, p) {
+  if (!ncLive() || !p || p.ll === 0 || p.dp || encounters[id]) return false;
+  if (p.q === nc.q && p.r === nc.r) return ncOpen(ws, id, p, nc.stage + 1);
+  if (!nc.hummed[id]) {
+    const d = hexDistWrap(p.q, p.r, nc.q, nc.r);
+    if (d <= NC_HUM_RANGE) {
+      nc.hummed[id] = 1;
+      sendToPid(id, { t: 'ev', k: 'nc', w: 'hum', pid: id, q: nc.q, r: nc.r, d });
+    }
+  }
+  return false;
+}
+// encChoice reached a terminal, non-escape node of a Null Camp scene (ncPartRead()).
+function ncPartRead(id, e) {
+  if (!ncLive() || e.nc !== nc.stage + 1) return;
+  nc.stage = e.nc;
+  players[id].sc += NC_STAGE_SCORE + (nc.stage >= NC_STAGES ? NC_DONE_SCORE : 0);
+  broadcast({ t: 'ev', k: 'nc', w: 'stage', pid: id, q: nc.q, r: nc.r, st: nc.stage });
+  console.log(`[nc] stage ${nc.stage} of ${NC_STAGES} read by pid=${id}`);
+}
+// The "nc" object: sync, the tick broadcast's world, and /state (appendNcJson()).
+function ncWire() { return { q: nc.q, r: nc.r, st: nc.stage }; }
+ncInit();
+
 // ── RUNAWAY SCIENCE (lab.hpp, docs/runaway-science.md) ───────────────────────
 // Doctor Gaunt's clinic, ported rule for rule. Only ever underground: the
 // three rooms are tunnel cells and the scenes open from the step below.
@@ -4971,6 +5041,7 @@ function worldStateMsg(spots = false) {
     kane: kaneWire(),   // Machine Gun Kane (kane.hpp)
     vac: vacWire(),     // VACANCY (vacancy.hpp)
     lab: labWire(),     // RUNAWAY SCIENCE (lab.hpp)
+    nc: ncWire(),       // THE NULL CAMP (nullcamp.hpp)
     bon: bonWire(),     // ONE-HAND BONNEY (bonney.hpp)
     ghosts: ghostWire(),   // wasteland ghosts (ghosts.hpp)
     dsh: dshWire(spots),   // the Dshingus (dshingus.hpp)
@@ -5791,6 +5862,8 @@ wss.on('connection', (ws) => {
         kaneOnArrival(ws, id, p);
         // VACANCY: the town under the sign, the front desk, the corridor.
         vacOnArrival(ws, id, p);
+        // THE NULL CAMP: its hex opens the stage it waits on; nearby, it hums.
+        ncOnArrival(ws, id, p);
         // ONE-HAND BONNEY: her firelight opens the section it holds; nearby, she calls.
         bonOnArrival(ws, id, p);
         // Whatever lies here comes with you. After the trap, as on the board:
@@ -6395,6 +6468,27 @@ wss.on('connection', (ws) => {
         if (msg.dawn) bonDawn();
         broadcast(stateMsg());
         console.log(`[bonney] dbg by pid=${id}: ${JSON.stringify(bonWire())} hoard=${JSON.stringify(bon.hoard)}`);
+        break;
+      }
+      case 'dbg_nc': {
+        // Test-only: THE NULL CAMP (nullcamp.hpp). Fields combine, in this order:
+        //   {"t":"dbg_nc","reset":1}        a fresh camp on a random scrub hex, nothing read
+        //   {"t":"dbg_nc","here":1}         the camp one hex from you ("at":[q,r]: on that hex)
+        //   {"t":"dbg_nc","stage":2}        stages read (0-3)
+        //   {"t":"dbg_nc","give":[66,67]}   items into your pack
+        //   {"t":"dbg_nc","dawn":1}         it may hum again
+        const p = players[id];
+        if (msg.reset) ncInit();
+        if (Array.isArray(msg.at)) { nc.q = msg.at[0] | 0; nc.r = msg.at[1] | 0; }
+        else if (msg.here && p) { nc.q = (p.q + 1) % MAP_COLS; nc.r = p.r; }
+        if (msg.stage !== undefined) nc.stage = Math.max(0, Math.min(NC_STAGES, msg.stage | 0));
+        if (Array.isArray(msg.give) && p) {
+          for (const it of msg.give) addItemToInv(p, it | 0, 1);
+          send(ws, { t: 'item_result', ok: true, act: 'dbg', pid: id, it: p.it, iq: p.iq, ...packFields(p) });
+        }
+        if (msg.dawn) ncDawn();
+        console.log(`[nc] dbg by pid=${id}: ${JSON.stringify(ncWire())}`);
+        broadcast(stateMsg());
         break;
       }
       case 'dbg_vac': {

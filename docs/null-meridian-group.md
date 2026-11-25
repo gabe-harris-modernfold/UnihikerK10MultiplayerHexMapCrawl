@@ -1,7 +1,8 @@
 # The Null Meridian Group — story and items
 
 Status: **phase 1 built 2026-09-28: compiled and mock-verified, not flashed or
-synced.** Fits the sixth outer slot of
+synced.** **The Null Camp has a minimal load path since 2026-11-25 (a draft; see
+below).** Fits the sixth outer slot of
 [meridian-engine-spec.md](meridian-engine-spec.md), which is currently the
 "Beamline" placeholder. The draft said phase 1 needed no firmware. That was
 wrong: nothing could gate a choice on an item, so phase 1 added one small gate
@@ -172,17 +173,62 @@ The scrub and glass sightings wear their own landmark tiles (Open Scrub cell
 Phase 5.5. ridge/3 has no pinned tile: the hills flatbed is a random rare
 Ridge alternate.
 
-**The Null Camp** is `data/encounters/meridian/null_camp/{1,2,3}.json`. These
-files **cannot be reached yet**. They wait for the Meridian load path. Each
-file carries a top-level `"meridian": {site, stage, of, hint}` block for that
-path to read, which the firmware ignores today. The choices carry `"lens"`
-tags, and the key nodes carry `text_by_lens` in the spec's format (these stay
-unresolved until belief is built). Stage 1 pays the Forks and the Pendulum.
-Stage 2 pays the Scope and the Glove. Stage 3 has four fork choices, one tine
-per lens. The Pendulum, Scope and Glove each settle the node first and lower
-the risk (75 → 55). Anyone without the Forks can only hum the note, at 85. A
-wrong sounding ends the attempt with +1 Rad, a setback and not a death. The
-"right tine per lens" waits for belief.
+**The Null Camp** is `data/encounters/meridian/null_camp/{1,2,3}.json`. Since
+2026-11-25 a minimal load path reaches them (see
+[The Null Camp load path](#the-null-camp-load-path-2026-11-25) below). Each
+file carries a top-level `"meridian": {site, stage, of, hint}` block, which
+the firmware still ignores: the stage is the file number. The choices carry
+`"lens"` tags, and the key nodes carry `text_by_lens` in the spec's format
+(these stay unresolved until belief is built). Stage 1 pays the Forks and the
+Pendulum: whichever tent is searched first, the other can be searched after
+it, so one visit can carry out both. Stage 2 pays the Scope and the Glove.
+Stage 3 has four fork choices, one tine per lens. The Pendulum, Scope and
+Glove each settle the node first and lower the risk (forks 75 → 55, humming
+85 → 70). Anyone without the Forks can only hum the note. A wrong sounding
+ends the attempt with +1 Rad, a setback and not a death. The "right tine per
+lens" waits for belief: today the four fork choices are the same roll.
+
+### The Null Camp load path (2026-11-25)
+
+Draft: compiled, and played end to end on the CardputerZero port's PC build.
+Not flashed to a K10.
+
+This is the smallest thing that makes the three files playable. It is **not**
+the Meridian Engine of the spec: no figure, no per-survivor reveal, no pulse,
+no belief, no gateway. The camp is there for everyone from day one, and
+finishing it ends nothing.
+
+- **Pool.** `index.json` `"null_camp": {"count": 3, "path":
+  "meridian/null_camp"}` → `ENC_POOL_NC`. `EncPoolInfo.path` grew from 12 to
+  24 bytes for it, and `GET /enc` takes a single `/` between folders of the
+  biome (never a dot).
+- **Site.** `nullcamp.hpp`, modelled on `lab.hpp`. `ncInit()` (from `wInit()`)
+  picks one Open Scrub hex with no POI and no armed trap.
+- **Stages.** Stepping onto the hex opens stage `st + 1` (`ncOnArrival`, after
+  VACANCY's). One reader at a time, no POI taken, no threat-clock tick. A
+  scene read to its last node raises `st` (`ncPartRead`). A hazard that ends
+  the scene leaves `st` alone: step off the hex and back on.
+- **The hum.** Within 6 hexes of an unfinished camp, once a day, the survivor
+  gets `ev nc "hum"` with the distance. The client turns it into a compass
+  bearing.
+- **Score.** 20 a stage and 40 more for the third. Placeholders in line with
+  VACANCY's 40; the spec's 300 and 1,000 belong to its 10,000-point economy.
+- **Wire (PROTO 17).** World `"nc": {q, r, st}` in sync, the tick broadcast
+  and `/state`; `ev nc` (`w` `stage` / `hum`); `enc_start` and `enc_path`
+  carry `"nc"` (the stage).
+- **Save.** `/save/nullcamp.bin`, its own file, no `SAVE_VERSION` bump. A
+  save without it gets a camp placed on the loaded map.
+- **Client.** `data/nullcamp.js` (after `bonney.js` in `web-assets.json`):
+  the landmark tile `0_13`, the quest outline while a stage waits, and log
+  lines that give the next stage's hint.
+- **Mock.** The same rules in `mock-server/server.js`, staged with `dbg_nc`.
+  It starts and places a camp; its stages have not been played.
+- **Probe.** `bots/nc_check.py` walks one survivor to the camp on a real
+  board and plays the stages. Its walking is a naive greedy step, so stage
+  the camp close (edit `nullcamp.bin`, or `dbg_nc` on the mock).
+
+Not done: the LCD map marker, a bot policy that seeks the camp, oracle rules
+for `ev nc`, and the per-score reveal the spec asks for.
 
 All six files are generated by `scripts/gen_null_meridian.py`. Edit the
 generator, not the JSON: re-running it overwrites all six. It enforces these

@@ -668,6 +668,10 @@ static void drainEvents() {
           len = snprintf(buf, sizeof(buf),
             "{\"t\":\"ev\",\"k\":\"enc_start\",\"pid\":%d,\"q\":%d,\"r\":%d,\"bonney\":%d,\"apple\":%d,\"own\":%d}",
             ev.pid, (int)ev.q, (int)ev.r, (int)ev.encBonney, (int)ev.encBonApple, (int)ev.encBonOwn);
+        else if (ev.encNc)   // 1-3: a Null Camp stage opened on arrival (nullcamp.hpp)
+          len = snprintf(buf, sizeof(buf),
+            "{\"t\":\"ev\",\"k\":\"enc_start\",\"pid\":%d,\"q\":%d,\"r\":%d,\"nc\":%d}",
+            ev.pid, (int)ev.q, (int)ev.r, (int)ev.encNc);
         else if (ev.amt)
           len = snprintf(buf, sizeof(buf),
             "{\"t\":\"ev\",\"k\":\"enc_start\",\"pid\":%d,\"q\":%d,\"r\":%d,\"dp\":%d,\"trap\":1}",
@@ -1279,6 +1283,31 @@ static void drainEvents() {
           "{\"t\":\"ev\",\"k\":\"flare\",\"pid\":%d,\"q\":%d,\"r\":%d,\"dp\":%d}",
           (int)ev.pid, (int)ev.q, (int)ev.r, (int)ev.amt);
         evTextAll(buf, len);
+        break;
+      }
+
+      case EVT_NC: {
+        // THE NULL CAMP (nullcamp.hpp). amt = what happened (NC_EV_*), q/r =
+        // the camp. The hum is the camp heard by one survivor -- unicast,
+        // "d" = hexes to it. A stage read is the world's: "st" = stages read.
+        if (ev.amt == NC_EV_HUM) {
+          Log.notice("EVT nc hum pid=%d camp=(%d,%d) d=%d", (int)ev.pid, (int)ev.q, (int)ev.r, (int)ev.res);
+          len = snprintf(buf, sizeof(buf),
+            "{\"t\":\"ev\",\"k\":\"nc\",\"w\":\"hum\",\"pid\":%d,\"q\":%d,\"r\":%d,\"d\":%d}",
+            (int)ev.pid, (int)ev.q, (int)ev.r, (int)ev.res);
+          if (AsyncWebSocketClient* cl = ws.client(ev.evWsId)) evTextTo(cl, buf, len);
+          break;
+        }
+        Log.notice("EVT nc stage pid=%d camp=(%d,%d) st=%d", (int)ev.pid, (int)ev.q, (int)ev.r, (int)ev.res);
+        len = snprintf(buf, sizeof(buf),
+          "{\"t\":\"ev\",\"k\":\"nc\",\"w\":\"stage\",\"pid\":%d,\"q\":%d,\"r\":%d,\"st\":%d}",
+          (int)ev.pid, (int)ev.q, (int)ev.r, (int)ev.res);
+        evTextAll(buf, len);
+        switch (ev.res) {
+          case 1:  k10LogAdd("finds a grave in the sewn tent at the Null Camp. It is theirs.", (int8_t)ev.pid, TONE_OMEN, GLY_HAUL); break;
+          case 2:  k10LogAdd("reads the roster at the Null Camp and counts twelve.", (int8_t)ev.pid, TONE_OMEN, GLY_HAUL); break;
+          default: k10LogAdd("sounds the node at the Null Camp. It holds the note.", (int8_t)ev.pid, TONE_OMEN, GLY_HAUL); break;
+        }
         break;
       }
 

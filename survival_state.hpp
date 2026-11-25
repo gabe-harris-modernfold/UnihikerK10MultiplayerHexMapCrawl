@@ -745,6 +745,9 @@ static const char* movePlayer(int pid, int dir) {
   // VACANCY (vacancy.hpp): the town under the sign, the front desk, the
   // corridor. Never on a hatch -- the sites are placed off them.
   vacOnArrival(pid);
+  // THE NULL CAMP (nullcamp.hpp): its hex opens the stage it is waiting on;
+  // within a few hexes it hums. Never on a hatch -- it is placed on scrub.
+  ncOnArrival(pid);
   // ONE-HAND BONNEY (bonney.hpp): walking into her firelight opens the
   // section it holds; within a few hexes of it she calls. Never on a hatch --
   // her fire is never lit on one.

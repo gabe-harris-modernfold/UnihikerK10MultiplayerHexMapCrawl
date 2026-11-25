@@ -274,6 +274,7 @@ static int encPathJson(int pid, char* buf, int cap, bool resume) {
   else if (e.lab)    n = appendFmt(buf, cap, n, ",\"lab\":%d", (int)e.lab);
   else if (e.bonney) n = appendFmt(buf, cap, n, ",\"bonney\":%d,\"apple\":%d,\"own\":%d", (int)e.bonney,
                                    (int)e.bonApple, (e.bonApple && e.bonFrom == pid) ? 1 : 0);
+  else if (e.nc)     n = appendFmt(buf, cap, n, ",\"nc\":%d", (int)e.nc);
   if (resume) {
     n = appendFmt(buf, cap, n, ",\"rs\":1,\"node\":\"%s\",\"tm\":%d,\"pl\":[%d,%d,%d,%d,%d],\"pi\":[",
                   e.nodeKey, (e.active & (1 << 7)) ? 1 : 0, e.pendingLoot[0], e.pendingLoot[1],
@@ -468,7 +469,8 @@ static void endEncounter(int pid, uint8_t reason, bool restorePoi) {
   // Nor a VACANCY part (vacancy.hpp): the sign and its sites are world state.
   // Nor a RUNAWAY SCIENCE part (lab.hpp): the clinic is world state too.
   // Nor a ONE-HAND BONNEY section (bonney.hpp): her fire is.
-  if (enc.kane || enc.vac || enc.lab || enc.bonney) restorePoi = false;
+  // Nor a Null Camp stage (nullcamp.hpp): the camp and its stage are too.
+  if (enc.kane || enc.vac || enc.lab || enc.bonney || enc.nc) restorePoi = false;
   // A tunnel control panel is a fixture, not a cache (tunnels.hpp, "Section
   // lights"): the scene only closes for good once its section is lit. Driven
   // out, downed or walked away short of the switch, the panel stays.

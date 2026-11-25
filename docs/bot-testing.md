@@ -1544,7 +1544,7 @@ the content says enough, and declares the rest:
 | Jack's Chopper | `scrub/19` agree to fetch the mask, then `urban/19` find the mask (85%), then `scrub/20` hand it over (pays the Motorbike) | **Not at all.** `scrub/20`'s only choice never asks for the mask (`quest_ungated`), and nothing says you met Jack (`quest_out_of_order`) |
 | The Sticky Note | `scrub/18` take the note, then `urban/15` present it and fight the Router (pays the Net Map) | **Not at all.** "Present the Sticky Note" has no `requires_item` |
 | The Perambulator | `scrub/21`, `glass/3`, `ridge/3` (one graph on three terrains): items 66-69, and four gated shortcuts they open (`in_tune` 66, `remembers` 68, `leaning` 67, `tyre_pulse` 69 worn) | `requires_item`, enforced by the board. A visit pays at most 3 items (`ENC_MAX_ITEMS`) and makes one arrival and one flatbed choice, so three visits cannot open all four gates |
-| The Null Camp | `meridian/null_camp/1-3` | **Unreachable.** No pool in `index.json` deals it |
+| The Null Camp | `meridian/null_camp/1-3` | the board's own stage (`nullcamp.hpp`, world `nc.st`): arriving on the camp's hex opens stage `st + 1`. `nc_check.py` plays it; no policy seeks it yet |
 | Machine Gun Kane | chapters 1-5 | the board's own `stage` (see "Machine Gun Kane") |
 | VACANCY | `vacancy/1` read the town, `vacancy/2` bank the Guest Register (70), `vacancy/3` bank the Master Key (71), `vacancy/4` Check-Out (needs 70 + 71) | the board's own sign: the sites open only once the town is read, a site counts only on the bank, and Check-Out opens only for a pack holding both -- whose two `requires_item` choices the board enforces too (see "VACANCY") |
 | The workshop | `settlement/15-21` teach recipes 1-17, then each one is crafted | the recipe bit (`kr`) |

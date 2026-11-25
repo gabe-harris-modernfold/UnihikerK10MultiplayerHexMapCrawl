@@ -1150,6 +1150,7 @@ static void wInit() {
   ghostInit();  // no ghosts walk a new map (ghosts.hpp)
   dshInit();    // nobody has the Dshingus, and no spots (dshingus.hpp)
   bonneyInit(); // ONE-HAND BONNEY: her fire on the dunes near a town (bonney.hpp)
+  ncInit();     // THE NULL CAMP: one scrub hex, three stages unread (nullcamp.hpp)
 }
 
 // ── Minimap markers ────────────────────────────────────────────────────────

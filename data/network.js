@@ -311,6 +311,7 @@ function _applyWorldState(world) {
   if (world.vac) vacApplyWorld();     // a new sign over a new town gets a line (vacancy.js)
   if (world.ghosts) ghostApplyWorld();   // who walks, who they ride (ghosts.js)
   if (world.dsh) dshApplyWorld();        // who has the Dshingus; the spots, from sync (dshingus.js)
+  if (world.nc) ncApplyWorld();          // a Null Camp already under way gets a line (nullcamp.js)
 }
 
 function _msgAsgn(msg) {
@@ -1939,6 +1940,7 @@ function handleEvent(ev) {
     case 'vac':         _evVac(ev);        break;   // VACANCY (vacancy.js)
     case 'lab':         _evLab(ev);        break;   // RUNAWAY SCIENCE (lab.js)
     case 'bonney':      _evBonney(ev);     break;   // ONE-HAND BONNEY (bonney.js)
+    case 'nc':          _evNc(ev);         break;   // THE NULL CAMP (nullcamp.js)
     case 'tun_lit':     _evTunLit(ev);     break;
     case 'trap':        _evTrap(ev);       break;
     case 'fire_spread':   _evFireSpread(ev);   break;
@@ -1961,6 +1963,12 @@ function handleEvent(ev) {
         // One of Gaunt's rooms opened on arrival, below (lab.hpp). No POI
         // was taken: leave the cell be.
         labOnEncStart(ev);
+        updateSidebar();
+        break;
+      }
+      if (ev.nc) {
+        // A Null Camp stage opened on arrival (nullcamp.hpp). No POI was taken.
+        ncOnEncStart(ev);
         updateSidebar();
         break;
       }

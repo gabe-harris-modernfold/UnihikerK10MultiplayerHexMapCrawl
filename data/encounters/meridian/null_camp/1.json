@@ -126,6 +126,14 @@
           "skill": 2,
           "success_node": "sewn_tent",
           "hazard_id": "grave_pile"
+        },
+        {
+          "label": "Search the sleeping tent as well.",
+          "cost": {},
+          "base_risk": 45,
+          "skill": 2,
+          "success_node": "sleeping_after",
+          "hazard_id": "radio_early"
         }
       ]
     },
@@ -145,6 +153,74 @@
           "qty": [
             1,
             1
+          ]
+        }
+      ],
+      "choices": [
+        {
+          "label": "Look in the tent with its flap sewn shut.",
+          "cost": {},
+          "base_risk": 60,
+          "skill": 2,
+          "success_node": "sewn_tent",
+          "hazard_id": "grave_pile"
+        },
+        {
+          "label": "Search the survey tent as well.",
+          "cost": {},
+          "base_risk": 50,
+          "skill": 2,
+          "success_node": "survey_after",
+          "hazard_id": "scrap_recounts"
+        }
+      ]
+    },
+    "sleeping_after": {
+      "text": "Eleven sleeping bags, zipped, empty, each shaped around a body that is not there. At the foot of the twelfth stands a pendulum on a rigid rod, rising from the floor, leaning toward the forks in your pack.",
+      "can_bank": true,
+      "loot": [
+        {
+          "item": 67,
+          "qty": [
+            1,
+            1
+          ]
+        },
+        {
+          "res": 1,
+          "qty": [
+            1,
+            1
+          ]
+        }
+      ],
+      "choices": [
+        {
+          "label": "Look in the tent with its flap sewn shut.",
+          "cost": {},
+          "base_risk": 60,
+          "skill": 2,
+          "success_node": "sewn_tent",
+          "hazard_id": "grave_pile"
+        }
+      ]
+    },
+    "survey_after": {
+      "text": "Folding tables, a theodolite aimed straight down, and a roll of five tuning forks that do not match. They hum when you pick them up. The pendulum leans toward them, and then toward you.",
+      "can_bank": true,
+      "loot": [
+        {
+          "item": 66,
+          "qty": [
+            1,
+            1
+          ]
+        },
+        {
+          "res": 4,
+          "qty": [
+            1,
+            2
           ]
         }
       ],

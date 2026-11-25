@@ -2,7 +2,7 @@
 #   python scripts/gen_null_meridian.py data/encounters
 # Re-running OVERWRITES the six files -- edit here, not in the JSON.
 #   perambulator  -> data/encounters/{scrub/21,glass/3,ridge/3}.json  (biome pools, live now)
-#   null camp     -> data/encounters/meridian/null_camp/{1,2,3}.json  (waits for the Meridian load path)
+#   null camp     -> data/encounters/meridian/null_camp/{1,2,3}.json  (the "null_camp" pool; opened by nullcamp.hpp)
 # Skills: 0 Navigate, 1 Forage, 2 Scavenge, 3 Shelter, 4 Endure.
 # Resources (loot "res"): 0 water, 1 food, 2 fuel, 3 med, 4 scrap.
 import json, os, sys
@@ -235,13 +235,29 @@ def null_camp_1():
         "survey_tent": node(
             "Folding tables, a theodolite aimed straight down, and a roll of five tuning forks that do not match. "
             "They hum when you pick them up. They go on humming after you put them in your pack.",
-            [ch("Look in the tent with its flap sewn shut.", SCAV, 60, "sewn_tent", "grave_pile")],
+            [ch("Look in the tent with its flap sewn shut.", SCAV, 60, "sewn_tent", "grave_pile"),
+             ch("Search the sleeping tent as well.", SCAV, 45, "sleeping_after", "radio_early")],
             loot=[item(FORKS), res(4, 1, 2)]),
         "sleeping_tent": node(
             "Eleven sleeping bags, zipped, empty, each shaped around a body that is not there. At the foot of the twelfth "
             "stands a pendulum on a rigid rod, rising from the floor, leaning toward the survey tent.",
+            [ch("Look in the tent with its flap sewn shut.", SCAV, 60, "sewn_tent", "grave_pile"),
+             ch("Search the survey tent as well.", SCAV, 50, "survey_after", "scrap_recounts")],
+            loot=[item(PENDULUM), res(1, 1)]),
+        # The other tent, second: one visit can carry out both the Forks and
+        # the Pendulum (stage 3 wants the Forks, and the Pendulum is no use
+        # there without them). Two nodes and no way back, so neither tent can
+        # be searched twice in one scene.
+        "sleeping_after": node(
+            "Eleven sleeping bags, zipped, empty, each shaped around a body that is not there. At the foot of the twelfth "
+            "stands a pendulum on a rigid rod, rising from the floor, leaning toward the forks in your pack.",
             [ch("Look in the tent with its flap sewn shut.", SCAV, 60, "sewn_tent", "grave_pile")],
             loot=[item(PENDULUM), res(1, 1)]),
+        "survey_after": node(
+            "Folding tables, a theodolite aimed straight down, and a roll of five tuning forks that do not match. "
+            "They hum when you pick them up. The pendulum leans toward them, and then toward you.",
+            [ch("Look in the tent with its flap sewn shut.", SCAV, 60, "sewn_tent", "grave_pile")],
+            loot=[item(FORKS), res(4, 1, 2)]),
         "sewn_tent": node(
             "Inside is a grave pile: stones, a boot, a water bottle. It is yours. It is still warm. Someone has scratched a "
             "note into the bottle: the roster is in the gallery, and you are already on it.",
@@ -357,13 +373,17 @@ def null_camp_3():
                "node_answers", req=FORKS, lens="prison"),
         ]
 
-    hum = ch("Hum the note yourself. You have heard it enough times now.", ENDURE, 85, "sounded", "node_answers")
+    # Anyone without the Forks can only hum. Settling the node first helps the
+    # hum too (85 -> 70), or the Pendulum, Scope and Glove would buy a
+    # fork-less survivor nothing but their hazard.
+    def hum(risk):
+        return ch("Hum the note yourself. You have heard it enough times now.", ENDURE, risk, "sounded", "node_answers")
     nodes = {
         "the_node": node(
             "Under the glass floor, at the exact centre of the camp, the node: a tuning fork the height of a person, planted "
             "tines-down in the earth, silent. Eleven chalk marks surround it where eleven people stood. "
             "There is room for a twelfth.",
-            [hum] + forks(75) + [
+            [hum(85)] + forks(75) + [
                 ch("Let the Upside Pendulum find the node's true centre first.", NAV, 35, "centred", "rod_rises",
                    req=PENDULUM, lens="machine"),
                 ch("Look at the node through the Inward Scope.", NAV, 35, "centred", "eyepiece_blink", req=SCOPE, lens="prison"),
@@ -379,7 +399,7 @@ def null_camp_3():
         "centred": node(
             "The instrument settles the node. For a moment you can see where each of the eleven stood and which fork they held. "
             "The note is waiting.",
-            [hum] + forks(55),
+            [hum(70)] + forks(55),
             bank=False),
         "sounded": node(
             "The node takes the note and holds it. Under the glass, eleven people lower their eyes at last. The measurement "

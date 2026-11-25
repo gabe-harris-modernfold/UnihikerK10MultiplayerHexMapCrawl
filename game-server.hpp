@@ -993,6 +993,11 @@ static void setupWiFiAndServer() {
         char lb[128];
         if (appendLabJson(lb, sizeof(lb))) j += lb;   // carries its own leading comma
       }
+      // THE NULL CAMP (nullcamp.hpp): where it is, st = stages read (3 = done).
+      {
+        char nb[64];
+        if (appendNcJson(nb, sizeof(nb))) j += nb;   // carries its own leading comma
+      }
       // ONE-HAND BONNEY (bonney.hpp): her fire, m 0 section 1 / 1 section 2 /
       // 2 away, n passes finished, the ash ring she left.
       {
@@ -1245,10 +1250,13 @@ static void setupWiFiAndServer() {
     String biome = req->getParam("biome")->value();
     String id    = req->getParam("id")->value();
     Log.notice("HTTP /enc biome=%s id=%s", biome.c_str(), id.c_str());
-    // Validate: only allow alphanumeric + underscore in both params (prevent path traversal)
+    // Validate: only alphanumeric + underscore in both params, and a single
+    // '/' between folders of the biome ("meridian/null_camp"). No dot is ever
+    // allowed, so no "..": the path cannot climb out of /data/encounters.
     for (unsigned i = 0; i < biome.length(); i++) {
       char c = biome[i];
-      if (!isAlphaNumeric(c) && c != '_') {
+      const bool slash = (c == '/' && i > 0 && i + 1 < biome.length() && biome[i - 1] != '/');
+      if (!isAlphaNumeric(c) && c != '_' && !slash) {
         Log.warning("HTTP /enc 400 reason=invalid_biome=%s", biome.c_str());
         req->send(400, "text/plain", "Invalid biome"); return;
       }

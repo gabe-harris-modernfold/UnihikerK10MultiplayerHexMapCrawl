@@ -198,7 +198,7 @@ void saveGame() {
       // panel whose section the scene has already lit stays spent.
       // A Kane chapter has no POI either: its camp and stage live in kane.bin.
       auto savedHex = [](const ActiveEncounter& e) -> HexCell* {
-        if (!e.active || e.trap || e.kane || e.vac || e.lab || e.bonney) return nullptr;
+        if (!e.active || e.trap || e.kane || e.vac || e.lab || e.bonney || e.nc) return nullptr;
         if (e.depth) return tunnelPanelDark(e.hexQ, e.hexR) ? &G.tunnel[e.hexR][e.hexQ] : nullptr;
         return &G.map[e.hexR][e.hexQ];
       };
@@ -339,6 +339,8 @@ void saveGame() {
     saveDshFile();
     // ONE-HAND BONNEY (bonney.hpp): her fire, its section, her hoard.
     saveBonneyFile();
+    // THE NULL CAMP (nullcamp.hpp): where it is, and the stages read.
+    saveNcFile();
     // Which daily-cost gear is paid for today (inventory_items.hpp).
     saveFuelFile();
     // The Understory's scars (/save/scar.bin, ecology.hpp): only when the Eco
@@ -617,6 +619,7 @@ bool tryLoadSave() {
   loadGhostFile();    // the ghosts still walking (ghosts.hpp); wInit() above cleared the table
   loadDshFile();      // who has the Dshingus, and the spots (dshingus.hpp); likewise
   loadBonneyFile();   // Bonney's fire and her hoard (bonney.hpp); wInit() above placed the fallback
+  loadNcFile();       // the Null Camp and its stage (nullcamp.hpp), or a fresh one on this map
   File p = SD.open(SAVE_PLY_F, FILE_READ);
   if (p) {
     Log.notice("SD READ: %s size=%u", SAVE_PLY_F, (unsigned)p.size());

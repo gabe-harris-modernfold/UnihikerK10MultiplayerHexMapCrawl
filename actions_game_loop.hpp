@@ -386,6 +386,8 @@ static void tickGame() {
     labDawn();
     // ONE-HAND BONNEY: run off yesterday, her fire is lit near another town (bonney.hpp).
     bonneyDawn();
+    // THE NULL CAMP: it may hum at everyone again (nullcamp.hpp).
+    ncDawn();
     duskCheck();    // end-of-day radiation Endure checks (R ≥ 7); enqueues EVT_DUSK
     updateWeatherPhase();  // advance weather once per game-day
     // Threat decays 1/day.  Without this the clock only ever climbs and every

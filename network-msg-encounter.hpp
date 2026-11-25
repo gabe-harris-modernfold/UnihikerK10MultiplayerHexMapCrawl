@@ -284,6 +284,8 @@ static const char* encRunChoice(AsyncWebSocketClient* client, int pid, int ci, b
     if (enc.lab && ch.nextTerminal && !ch.nextEscape) labPartRead(pid, json, ch.nextKey);
     // And each of Bonney's two sections (bonney.hpp): its "bonney_ending".
     if (enc.bonney && ch.nextTerminal && !ch.nextEscape) bonneySectionRead(pid, json, ch.nextKey);
+    // And a Null Camp stage (nullcamp.hpp): read to its last node, it counts.
+    if (enc.nc && ch.nextTerminal && !ch.nextEscape) ncPartRead(pid);
     // What this roll put on the tray, after the hooks above: Bonney's real
     // apple is added by bonneySectionRead(). The client builds its tray --
     // and so the keep[] it banks with -- from this, so loot it is not told
@@ -394,6 +396,7 @@ static void handleMsg_enc_choice(AsyncWebSocketClient* client, char* data, size_
   const bool vacMoved  = vacTakeSaveWanted();    // the town was read, or saved
   const bool labMoved  = labTakeSaveWanted();    // the Graft is done (lab.hpp)
   const bool bonMoved  = bonneyTakeSaveWanted(); // Pinch robbed someone, or a section was read (bonney.hpp)
+  const bool ncMoved   = ncTakeSaveWanted();     // a Null Camp stage was read (nullcamp.hpp)
   const bool vacOut    = vacTakePackChanged(pid);
   const bool labGraft  = labTakePackChanged(pid);   // three parts in, the heart and the note out
   const char* bonAct   = bonneyTakePackAct(pid);    // Pinch took something, or gave it back
@@ -415,7 +418,7 @@ static void handleMsg_enc_choice(AsyncWebSocketClient* client, char* data, size_
   // Everyone below sees it, and the board changed for the save.
   if (lit) { pushLitVisDisks(); requestSave(); }
   // A trap that went off changed the board for everyone (and for the save).
-  if ((wasTrap && ended) || kaneMoved || vacMoved || labMoved || bonMoved) requestSave();
+  if ((wasTrap && ended) || kaneMoved || vacMoved || labMoved || bonMoved || ncMoved) requestSave();
 }
 
 static void handleMsg_enc_bank(AsyncWebSocketClient* client, char* data, size_t len) {
@@ -610,7 +613,8 @@ static void handleMsg_enc_abort(AsyncWebSocketClient* client, char* data, size_t
         // On a failed roll encRunChoice already ended it: a trap hazard always does.
       }
     }
-  } else if (encounters[pid].kane || encounters[pid].vac || encounters[pid].lab || encounters[pid].bonney) {
+  } else if (encounters[pid].kane || encounters[pid].vac || encounters[pid].lab || encounters[pid].bonney ||
+             encounters[pid].nc) {   // ...and the Null Camp (nullcamp.hpp): the stage waits for the next arrival
     // Walking away from one of Kane's chapters leaves it where it was -- his
     // camp, the house, his fire -- and nobody chose to be there, so the
     // threat clock does not tick either. The same for VACANCY's sign and

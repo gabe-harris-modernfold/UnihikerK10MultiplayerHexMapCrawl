@@ -695,6 +695,22 @@ static void loadEncounterIndex() {
     if (pv) jsonStr(pv, bp.path, sizeof(bp.path));
     Log.notice("ONE-HAND BONNEY pool: %d sections at /%s", (int)bp.count, bp.path);
   }
+  // THE NULL CAMP's three stages (nullcamp.hpp), file N = stage N.
+  //   "null_camp": {"count": 3, "path": "meridian/null_camp"}
+  // The key is matched with its quotes, so the path's own null_camp (after a
+  // '/') is never taken for it.
+  if (const char* ne = strstr(buf, "\"null_camp\"")) {
+    ne += 11;
+    int copyLen = min(80, (int)(sz - (size_t)(ne - buf)));
+    char tmp[84]; strncpy(tmp, ne, copyLen); tmp[copyLen] = 0;
+    if (char* close = strchr(tmp, '}')) *close = 0;   // this entry only
+    EncPoolInfo& np = encPools[ENC_POOL_NC];
+    const char* cv = jsonFindKey(tmp, "count");
+    const char* pv = jsonFindKey(tmp, "path");
+    if (cv) np.count = (uint8_t)jsonInt(cv);
+    if (pv) jsonStr(pv, np.path, sizeof(np.path));
+    Log.notice("NULL CAMP pool: %d stages at /%s", (int)np.count, np.path);
+  }
   free(buf);
 }
 
