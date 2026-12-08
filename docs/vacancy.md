@@ -143,7 +143,8 @@ hooks:
 - `network.js`: `ev vac`, and the `enc_start` branch.
 - `ui-encounter.js`: the kicker reads "VACANCY · THE SIGN / THE REGISTER /
   THE KEY / CHECK-OUT".
-- `style.css`: `.toast-vac`.
+- `style.css`: `.toast-vac`, `.hud-vac`.
+- `index.html`: the `#hud-vac` button. `ui-utils.js`: `showToast`'s `life`.
 
 **The sign** is a wreck, drawn in code (the user, 2026-10-13: "partially
 broken and flickering, wasteland vibe"):
@@ -179,6 +180,33 @@ broken and flickering, wasteland vibe"):
 It is drawn once the town is on your map, and at night from 10 hexes off
 whatever the fog: it is the only lit thing out there. On joining, the log says
 which way the sign is and how far.
+
+**Finding your way** (2026-11-25; the user asked for the quest to be more
+accessible). The server has always sent every client where the sign and the
+two sites are; before this the client only said so once, in one log line.
+
+- **The chip** (`#hud-vac`, `vacUpdateHud`): a button in the HUD status row,
+  `⌂ SIGN` until the town is read, then `⌂ n` rooms left (red at two or
+  fewer; the number says the same). Hidden once the town is saved or gone.
+  Its `aria-label` is the state in words. Pressing it says the next steps.
+- **The next steps** (`vacNextSteps` / `vacTell`): one line a step, each with
+  a compass word and a distance from where you stand: the town before it is
+  read; then the desk and the corridor, what you already carry, what somebody
+  else took, and the way back under the sign. When the halves are in two
+  packs it says one has to be dropped for the other. Always written to the
+  log (an `aria-live` region); as toasts too when the chip was pressed.
+- **When it is said unasked:** after the town is read, after either half is
+  banked, every dawn a house checks in, with the hum, and on joining a board
+  that is already counting (which used to say nothing at all).
+- **Reading time:** `showToast(msg, variant, life)` takes an optional longer
+  life; VACANCY's sentences stay up about 60 ms a character, 9 s at most.
+- **`prefers-reduced-motion`:** the sign holds still (`vacCalm`): no stutter,
+  brown-outs or sparks, the strip light steady, the NO held dim instead of
+  flashed, and the hum toast does not pulse. Dead and dying tubes still read.
+
+Checked in the mock on 2026-11-25 at desktop and phone width: the chip, the
+steps at every stage (unread, counting, one half, both, halves split), the
+dawn lines. Reduced motion was not exercised in a browser.
 
 Other drawings:
 

@@ -877,6 +877,22 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   animation:toast-in 0.22s ease-out forwards, vac-hum 2.3s ease-in-out 0.22s infinite;
 }
 .toast-item.toast-vac.dying{animation:toast-out 0.3s ease-in forwards}
+/* The quest's chip in the HUD (#hud-vac, vacUpdateHud): the sign's pink, a
+   button big enough to hit (24px), and it does not shrink away like the
+   other chips -- it is the only way to ask for directions. `late` (two rooms
+   or fewer) goes to the NO's red; the number says the same thing. */
+.hud-vac{
+  font-family:var(--stencil);font-size:var(--fs-d);letter-spacing:var(--ls-l);font-weight:bold;
+  min-height:24px;min-width:24px;margin:0;padding:0 6px;flex-shrink:0;white-space:nowrap;
+  background:rgba(16,6,12,0.85);border:1px solid #a8336e;border-radius:2px;
+  color:#ffc2e0;text-shadow:0 0 6px rgba(255,62,150,0.7);cursor:pointer;
+}
+.hud-vac:hover{border-color:#ff3e96}
+.hud-vac:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+.hud-vac.late{border-color:#ff2828;color:#ffd6d6;text-shadow:0 0 6px rgba(255,40,40,0.8)}
+@media(prefers-reduced-motion:reduce){
+  .toast-item.toast-vac{animation:toast-in 0.22s ease-out forwards}
+}
 /* RUNAWAY SCIENCE (lab.js): Gaunt on the ceiling speakers -- bruise-purple, steady */
 .toast-item.toast-lab{
   background:rgba(14,8,16,0.94);border-color:#7e4478;
@@ -1185,6 +1201,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
      (toastWeatherChange, ui-hud.js). */
   #hud-status{gap:2px;font-size:12px}
   #hud .hud-day,#hud .hud-depth,#hud .hud-haunt,#hud .hud-dsh{font-size:12px;letter-spacing:0;padding:0 2px}
+  #hud .hud-vac{font-size:12px;letter-spacing:0;padding:0 4px}
   #hud .hud-day{display:inline}
   #hud .hud-weather{display:none}
   #hud-ll{padding:0;border:none;background:transparent;gap:1px;margin-left:auto}

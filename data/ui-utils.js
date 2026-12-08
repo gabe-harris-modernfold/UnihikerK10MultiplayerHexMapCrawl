@@ -21,26 +21,29 @@ let   toastActive = 0;      // currently visible count
 
 function _nextToast() {
   if (toastActive >= TOAST_MAX || toastQueue.length === 0) return;
-  const { msg, variant } = toastQueue.shift();
+  const { msg, variant, life } = toastQueue.shift();
+  const ms = Math.max(TOAST_LIFE, life | 0);
   toastActive++;
   const el = document.createElement('div');
   el.className   = 'toast-item' + (variant ? ` toast-${variant}` : '');
   el.textContent = msg;
   toastStack.appendChild(el);
-  setTimeout(() => el.classList.add('dying'), TOAST_LIFE);
+  setTimeout(() => el.classList.add('dying'), ms);
   setTimeout(() => {
     el.remove();
     toastActive--;
     _nextToast();          // show next queued toast when a slot opens
-  }, TOAST_LIFE + TOAST_FADE);
+  }, ms + TOAST_FADE);
 }
 
 // `variant` adds a `toast-<variant>` class for callers that need a different
 // voice from the default gold system notice — today just 'doom', which styles
 // the Creeping Doom's taunts as something speaking rather than the UI
 // reporting. Omitted by every other caller, so their toasts are unchanged.
-function showToast(msg, variant) {
-  toastQueue.push({ msg, variant });
+// `life` (ms) keeps a toast up longer than TOAST_LIFE, never shorter: for the
+// few that are whole sentences somebody has to read (VACANCY's directions).
+function showToast(msg, variant, life) {
+  toastQueue.push({ msg, variant, life });
   _nextToast();
 }
 

@@ -37,7 +37,16 @@ const VAC_ITEM_KEY   = 71;   // Master Key
 const VAC_PINK       = '255,62,150';
 const VAC_RED        = '255,40,40';
 
+// prefers-reduced-motion: the sign holds still. No stutter, no brown-outs, no
+// sparks, the strip light steady -- a broken tube is still dark and a dying
+// one still dim, so the sign says the same thing, it just does not flash it.
+const VAC_CALM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const vacCalm = () => !!VAC_CALM?.matches;
+// A toast long enough to read: the hum and the directions are whole sentences.
+const vacToastMs = (s) => Math.min(9000, 2000 + 60 * s.length);
+
 let _vacTownSeen = '';       // the town we last told the log about (a new board = a new sign)
+let _vacPend = null;         // directions owed once the world state catches up: { ok(v), n }
 let _vacShake = null;        // this frame's quake on the sign (vacQuakeShake), shared by both passes
 let _vacSiteJit = { d: [0, 0], k: [0, 0] };   // and on the desk and the corridor
 
@@ -155,19 +164,97 @@ function vacBearing(q, r) {
   return { dir: DIRS[i], d: hexDistWrap(me.q, me.r, q, r) };
 }
 
+// "5 hexes to the north-east", from where we stand.
+function vacWhere(q, r) {
+  const b = vacBearing(q, r);
+  if (!b) return '';
+  return b.d === 0 ? 'right where you stand' : `${b.d} hex${b.d === 1 ? '' : 'es'} to the ${b.dir}`;
+}
+
+// What to do next, in plain words with a way to walk: one line a step, none
+// when the quest is over or there is no town. Every client is sent where the
+// sign and the two sites are (appendVacJson); this says it instead of leaving
+// it to a yellow outline that only shows inside your own sight.
+function vacNextSteps() {
+  const v = vacState();
+  if (!v || v.q < 0 || v.st > 1 || !vacMe()) return [];
+  const town = vacWhere(v.q, v.r);
+  if (v.st === 0) return [`Read the sign over the town: ${town}.`];
+  const reg = vacCarries(VAC_ITEM_REG), key = vacCarries(VAC_ITEM_KEY);
+  if (reg && key) return [`You carry the register and the master key. Take both back under the sign: ${town}.`];
+  const out = [];
+  let taken = false;
+  const half = (have, q, r, site, name) => {
+    if (have) out.push(`You carry the ${name}.`);
+    else if (q >= 0) out.push(`${site} (the ${name}): ${vacWhere(q, r)}.`);
+    else { out.push(`The ${name} is already taken.`); taken = true; }
+  };
+  half(reg, v.dq, v.dr, 'Front desk', 'guest register');
+  half(key, v.kq, v.kr, 'Corridor in a ruin', 'master key');
+  // The halves split between two packs: neither can be traded, only dropped.
+  out.push(taken ? `One pack has to carry both under the sign (${town}): drop one for whoever holds the other.`
+                 : `Then both back under the sign: ${town}.`);
+  return out;
+}
+
+// Say the next steps: always in the log (a live region, so a screen reader
+// gets them), and as toasts too when the player asked.
+function vacTell(toast) {
+  const steps = vacNextSteps();
+  for (const s of steps) {
+    addLog(`<span class="log-mv">⌂ ${escHtml(s)}</span>`);
+    if (toast) showToast(`⌂ ${s}`, 'vac', vacToastMs(s));
+  }
+  return steps.length > 0;
+}
+
+// The HUD chip (#hud-vac): the quest's state where it can be read without
+// finding the sign on the map -- SIGN before anyone has read it, then the
+// rooms left. It is a button: pressing it says the next steps and the way.
+// Hidden once the town is saved or gone, or when the board has no town.
+function vacUpdateHud() {
+  const el = document.getElementById('hud-vac');
+  if (!el) return;
+  if (!el._vacBound) {
+    el._vacBound = true;
+    el.addEventListener('click', () => vacTell(true));
+  }
+  const v = vacState();
+  const show = !!v && v.q >= 0 && v.st <= 1 && myId >= 0;
+  el.style.display = show ? '' : 'none';
+  if (!show) return;
+  const rm = v.rm | 0;
+  const txt = v.st === 0 ? '⌂ SIGN' : `⌂ ${rm}`;
+  const label = v.st === 0
+    ? 'VACANCY: a sign is lit over a town. Press for the way there.'
+    : `VACANCY: ${rm} room${rm === 1 ? '' : 's'} left before the town is full. Press for what to do next.`;
+  if (el.textContent !== txt) el.textContent = txt;
+  if (el.title !== label) { el.title = label; el.setAttribute('aria-label', label); }
+  el.classList.toggle('late', v.st === 1 && rm <= 2);
+}
+
 // Called from _applyWorldState: a new town under a new sign gets one line in
 // the log, and which way it lies -- the only way anyone hears of it before
-// they see it.
+// they see it. Someone who joins a board already counting is told the count
+// and the steps instead.
 function vacApplyWorld() {
+  vacUpdateHud();
   const v = vacState();
   if (!v || v.q < 0) return;
+  if (_vacPend && vacMe() && (_vacPend.ok(v) || --_vacPend.n <= 0)) { _vacPend = null; vacTell(false); }
   const key = `${v.q}_${v.r}`;
   if (key === _vacTownSeen || !vacMe()) return;
   _vacTownSeen = key;
   if (v.st > 1) return;
   const b = vacBearing(v.q, v.r);
   if (!b) return;
-  addLog(`<span class="log-mv">⌂ Somewhere to the ${b.dir}, ${b.d} hexes off, a sign has come on over a town. It says VACANCY.</span>`);
+  if (v.st === 0) {
+    addLog(`<span class="log-mv">⌂ Somewhere to the ${b.dir}, ${b.d} hexes off, a sign has come on over a town. It says VACANCY.</span>`);
+  } else {
+    const rm = v.rm | 0;
+    addLog(`<span class="log-col">⌂ A sign over a town says VACANCY, and the town under it is checking in: ${rm} room${rm === 1 ? '' : 's'} left before it is full.</span>`);
+    vacTell(false);
+  }
 }
 
 function vacScreen(cam, q, r) {
@@ -340,6 +427,7 @@ function vacHealth(F, i, fill, st, rm) {
 // two bad letters never stutter in step.
 function vacLevel(state, i, now, seed) {
   if (state === VAC_DEAD) return 0;
+  if (vacCalm()) return state === VAC_OK ? 0.95 : state === VAC_FLAKY ? 0.85 : 0.4;
   const h = (a, b) => vacHash(a, (seed + b) | 0);
   if (state === VAC_OK) return 0.9 + 0.1 * h(Math.floor(now / 80) + i * 977, 3);
   const flaky = state === VAC_FLAKY;
@@ -356,7 +444,7 @@ function vacLevel(state, i, now, seed) {
 // The generator sputters: the whole sign drops to a fraction for a moment.
 // Never once the town is full.
 function vacBrown(now, seed, k) {
-  if (k <= 0) return 1;
+  if (k <= 0 || vacCalm()) return 1;
   const P = 3900, w = Math.floor(now / P), off = now - w * P;
   const h = (b) => vacHash(w, (seed + b) | 0);
   if (h(51) > 0.35 * k + 0.05) return 1;
@@ -622,7 +710,7 @@ function drawVacSignLight(x, y, s, v, night, now) {
   let brown = full ? 1 : vacBrown(now, F.seed, 1 - fill);
   // A quake jolts the generator: the power stutters hard while it shakes. The
   // full sign does not so much as blink -- it rides the quake out steady red.
-  if (!full && _vacShake && vacHash(Math.floor(now / 40), F.seed + 71) < 0.6 * _vacShake.env) brown = Math.min(brown, 0.12);
+  if (!full && !vacCalm() && _vacShake && vacHash(Math.floor(now / 40), F.seed + 71) < 0.6 * _vacShake.env) brown = Math.min(brown, 0.12);
   const glowK = 0.55 + 0.9 * night;
   const letters = vacLetters(F);
   // every tube's level now, before anything is drawn -- the glow follows them
@@ -631,7 +719,9 @@ function drawVacSignLight(x, y, s, v, night, now) {
       if (full) return { lvl: vacLevel(VAC_OK, i, now, F.seed), rgb: VAC_RED, frac: 1 };
       // the NO is dark until the last two rooms; then it starts to catch
       const catchP = left === 1 ? 0.1 : left === 2 ? 0.03 : 0;
-      return { lvl: vacHash(Math.floor(now / 70) + i * 7, F.seed + 41) < catchP ? 0.55 : 0, rgb: VAC_RED, frac: 1 };
+      const lit = vacCalm() ? (catchP ? 0.3 : 0)   // held dim, not flashed
+                            : vacHash(Math.floor(now / 70) + i * 7, F.seed + 41) < catchP ? 0.55 : 0;
+      return { lvl: lit, rgb: VAC_RED, frac: 1 };
     }
     const st = vacHealth(F, i, fill, v.st, v.rm);
     const dying = st === VAC_DYING;
@@ -718,7 +808,7 @@ function vacSparks(F, now, brown, live) {
     }
     if (_vacSparks.length > 60) _vacSparks.splice(0, _vacSparks.length - 60);
   };
-  if (live) {
+  if (live && !vacCalm()) {
     const w = Math.floor(now / 1400);
     if (w !== _vacSparkWin) {
       _vacSparkWin = w;
@@ -887,7 +977,7 @@ function drawVacDoorway(x, y, s, now) {
 function drawVacStrip(x, y, s, night, now, at) {
   const w = s * 0.3, h = s * 0.4, T = y - h * 0.62;
   // the strip light stutters the way they do
-  const on = vacHash(Math.floor(now / 110), 3) > 0.06;
+  const on = vacCalm() || vacHash(Math.floor(now / 110), 3) > 0.06;
   if (!on) return;
   ctx.save();
   const gx = at ? x + at[0] * s : x, gy = at ? y + at[1] * s : T + h * 0.7;
@@ -916,20 +1006,30 @@ function _evVac(ev) {
       addLog(`<span class="log-col">⌂ ${escHtml(who)} heard the town under the sign out. It is counting: ${nights} before it is full.</span>`);
       addLog('<span class="log-mv">⌂ Bring back the guest register from a front desk standing in the open, and the master key from a corridor in a ruin.</span>');
       showBanner('VACANCY', `${rm} rooms left`);
+      // The two sites ride the next world state, not this event: the way to
+      // each is said once they are in (vacApplyWorld).
+      _vacPend = { ok: (v) => v.st === 1 && (v.dq >= 0 || v.kq >= 0), n: 5 };
       break;
     }
     case 'desk':
       addLog(`<span class="log-col">⌂ ${escHtml(who)} took the guest register off the front desk.</span>`);
       if (!mine) showToast('⌂ Somebody has the register. The desk is gone.', 'vac');
+      // What is left to do, once the pack (ours) or the desk (theirs) has caught up.
+      _vacPend = { ok: (v) => (mine ? vacCarries(VAC_ITEM_REG) : v.dq < 0), n: 3 };
       break;
     case 'keys':
       addLog(`<span class="log-col">⌂ ${escHtml(who)} came back out of the corridor with the master key.</span>`);
       if (!mine) showToast('⌂ Somebody has the master key. The corridor is shut.', 'vac');
+      _vacPend = { ok: (v) => (mine ? vacCarries(VAC_ITEM_KEY) : v.kq < 0), n: 3 };
       break;
-    case 'room':
+    case 'room': {
       addLog(`<span class="log-check-fail">⌂ Another house checked in overnight. ${rm} room${rm === 1 ? '' : 's'} left.</span>`);
       showToast(rm <= 2 ? `The NO is warming up. ${rm} left.` : `Another window lit. ${rm} rooms left.`, 'vac');
+      const v = vacState();
+      if (v && v.st === 1) v.rm = rm;   // the chip counts now, not at the next world state
+      vacTell(false);                   // every morning: what is left, and which way
       break;
+    }
     case 'saved':
       addLog(`<span class="log-col">⌂ ${escHtml(who)} checked the whole town out. The sign is dark.</span>`);
       showBanner('THE SIGN IS DARK', 'every chair has somebody on it');
@@ -949,9 +1049,11 @@ function _evVac(ev) {
                  : has === 2 ? 'You have the master key. It wants the register too.'
                  : 'It wants the register off the front desk, and the master key from the corridor.';
       addLog(`<span class="log-mv">⌂ The sign hums at you. ${want}</span>`);
-      showToast(`The sign hums. ${want}`, 'vac');
+      showToast(`The sign hums. ${want}`, 'vac', vacToastMs(want));
+      vacTell(false);   // and where each half is
       break;
     }
   }
+  vacUpdateHud();
   if (mine) updateSidebar();
 }
